@@ -1,3 +1,5 @@
+import com.android.tools.r8.internal.fa
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -21,8 +23,9 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = false
             optimization {
-                enable = true
+                enable = false
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }

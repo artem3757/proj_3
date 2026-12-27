@@ -274,7 +274,12 @@ fun TankScreen() {
 
 
         items(inventory) { item ->
-            InventoryRow(item)
+            InventoryRow(
+                item = item,
+                onDelete = {
+                    inventory.remove(item)
+                }
+            )
         }
 
 

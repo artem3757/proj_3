@@ -189,18 +189,23 @@ private fun StatRow(
 
 
 @Composable
-fun InventoryRow(item: String) {
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+fun InventoryRow(
+    item: String,
+    onDelete: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-
         Text(
             text = item,
-            modifier = Modifier.padding(12.dp)
+            modifier = Modifier.weight(1f)
         )
+
+        TextButton(onClick = onDelete) {
+            Text("-")
+        }
     }
 }

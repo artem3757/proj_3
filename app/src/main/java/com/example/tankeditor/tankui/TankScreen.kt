@@ -8,16 +8,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 
-
 @Composable
 fun TankScreen() {
-
 
     val context = LocalContext.current
 
@@ -28,13 +27,8 @@ fun TankScreen() {
         )
     }
 
-
-
-
     val images = remember {
-
         (1..5).mapNotNull { number ->
-
             val id = context.resources.getIdentifier(
                 "tank_$number",
                 "drawable",
@@ -46,29 +40,29 @@ fun TankScreen() {
     }
 
 
-
-    var name by remember {
+    var name by rememberSaveable {
         mutableStateOf(
             preferences.getString("name", "Sherman II") ?: "Sherman II"
         )
     }
 
-    var description by remember {
+
+    var description by rememberSaveable {
         mutableStateOf(
             preferences.getString("description", "Средний танк") ?: "Средний танк"
         )
     }
 
-    var rating by remember {
+
+    var rating by rememberSaveable {
         mutableStateOf(
             preferences.getString("rating", "3.7") ?: "3.7"
         )
     }
 
-    var photoIndex by remember {
-        mutableStateOf(
-            preferences.getInt("photo", 0)
-        )
+
+    var photoIndex by rememberSaveable {
+        mutableIntStateOf(preferences.getInt("photo", 0))
     }
 
     val safePhotoIndex = photoIndex.coerceIn(
@@ -79,77 +73,63 @@ fun TankScreen() {
     val currentImage = images.getOrNull(safePhotoIndex)
 
 
-
-    var firepower by remember {
+    var firepower by rememberSaveable {
         mutableIntStateOf(preferences.getInt("firepower", 6))
     }
 
-    var armor by remember {
+    var armor by rememberSaveable {
         mutableIntStateOf(preferences.getInt("armor", 3))
     }
 
-    var mobility by remember {
+    var mobility by rememberSaveable {
         mutableIntStateOf(preferences.getInt("mobility", 5))
     }
 
     val totalPoints = firepower + armor + mobility
 
-
-
+    // Инвентарь
     val inventory = remember {
-
         val list = mutableStateListOf<String>()
 
-        try {
-            val savedItems = JSONArray(
-                preferences.getString("inventory", "[]")
-            )
+        val savedInventory = preferences.getString("inventory", null)
 
-            for (i in 0 until savedItems.length()) {
-                list.add(savedItems.getString(i))
+        if (savedInventory == null) {
+            list.add("Ранг 2")
+            list.add("Страна: Британия")
+            list.add("Стоимость: 32,000 SL")
+        } else {
+            try {
+                val savedItems = JSONArray(savedInventory)
+
+                for (i in 0 until savedItems.length()) {
+                    list.add(savedItems.getString(i))
+                }
+            } catch (_: Exception) {
+                list.clear()
             }
-
-        } catch (_: Exception) {
-            list.add("Ранг 2")
-            list.add("Страна: Британия")
-            list.add("Стоимость: 32,000 SL")
-
         }
-        if (list.isEmpty()) {
-            list.add("Ранг 2")
-            list.add("Страна: Британия")
-            list.add("Стоимость: 32,000 SL")
-        }
+
         list
     }
 
-    var newItem by remember {
+    var newItem by rememberSaveable {
         mutableStateOf("")
     }
 
-
     SideEffect {
+        val jsonArray = JSONArray(inventory.toList())
 
         preferences.edit()
-
             .putString("name", name)
             .putString("description", description)
             .putString("rating", rating)
-
             .putInt("photo", safePhotoIndex)
-
             .putInt("firepower", firepower)
             .putInt("armor", armor)
             .putInt("mobility", mobility)
-
-            .putString(
-                "inventory",
-                JSONArray(inventory.toList()).toString()
-            )
-
+            .putString("inventory", jsonArray.toString())
             .apply()
     }
-
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -157,18 +137,14 @@ fun TankScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
 
-
         item {
             Column {
                 Text(
-                    text = "Tank Editor ",
+                    text = "Tank Editor",
                     style = MaterialTheme.typography.headlineSmall
                 )
-
             }
         }
-
-
 
         item {
             TankPreviewCard(
@@ -178,7 +154,6 @@ fun TankScreen() {
                 imageId = currentImage
             )
         }
-
 
         item {
             Button(
@@ -190,7 +165,6 @@ fun TankScreen() {
                 Text("Сменить фото")
             }
         }
-
 
         item {
             Text(
@@ -222,7 +196,6 @@ fun TankScreen() {
             )
         }
 
-
         item {
             TankStatsSection(
                 firepower = firepower,
@@ -236,8 +209,6 @@ fun TankScreen() {
             )
         }
 
-
-
         item {
             Text(
                 text = "ИНВЕНТАРЬ / ЗАМЕТКИ",
@@ -247,7 +218,6 @@ fun TankScreen() {
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
                 OutlinedTextField(
                     value = newItem,
                     onValueChange = { newItem = it },
@@ -270,9 +240,6 @@ fun TankScreen() {
             }
         }
 
-
-
-
         items(inventory) { item ->
             InventoryRow(
                 item = item,
@@ -281,9 +248,6 @@ fun TankScreen() {
                 }
             )
         }
-
-
-
 
         item {
             if (inventory.isEmpty()) {
@@ -296,12 +260,9 @@ fun TankScreen() {
     }
 }
 
-
-
 @Preview(showBackground = true)
 @Composable
 fun TankScreenPreview() {
-
     Theme {
         TankPreviewCard(
             name = "",

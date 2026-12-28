@@ -72,7 +72,6 @@ fun TankScreen() {
 
     val currentImage = images.getOrNull(safePhotoIndex)
 
-
     var firepower by rememberSaveable {
         mutableIntStateOf(preferences.getInt("firepower", 6))
     }
@@ -87,23 +86,35 @@ fun TankScreen() {
 
     val totalPoints = firepower + armor + mobility
 
-    // Инвентарь
+
     val inventory = remember {
         val list = mutableStateListOf<String>()
 
         val savedInventory = preferences.getString("inventory", null)
 
         if (savedInventory == null) {
+
             list.add("Ранг 2")
             list.add("Страна: Британия")
             list.add("Стоимость: 32,000 SL")
+
+
+            preferences.edit()
+                .putString(
+                    "inventory",
+                    JSONArray(list.toList()).toString()
+                )
+                .apply()
+
         } else {
+
             try {
                 val savedItems = JSONArray(savedInventory)
 
                 for (i in 0 until savedItems.length()) {
                     list.add(savedItems.getString(i))
                 }
+
             } catch (_: Exception) {
                 list.clear()
             }
@@ -116,18 +127,19 @@ fun TankScreen() {
         mutableStateOf("")
     }
 
-    SideEffect {
-        val jsonArray = JSONArray(inventory.toList())
 
+    fun saveInventory() {
         preferences.edit()
-            .putString("name", name)
-            .putString("description", description)
-            .putString("rating", rating)
-            .putInt("photo", safePhotoIndex)
-            .putInt("firepower", firepower)
-            .putInt("armor", armor)
-            .putInt("mobility", mobility)
-            .putString("inventory", jsonArray.toString())
+            .putString(
+                "inventory",
+                JSONArray(inventory.toList()).toString()
+            )
+            .apply()
+    }
+
+    fun saveStat(key: String, value: Int) {
+        preferences.edit()
+            .putInt(key, value)
             .apply()
     }
 
@@ -146,6 +158,7 @@ fun TankScreen() {
             }
         }
 
+
         item {
             TankPreviewCard(
                 name = name,
@@ -159,6 +172,10 @@ fun TankScreen() {
             Button(
                 onClick = {
                     photoIndex = (safePhotoIndex + 1) % images.size
+
+                    preferences.edit()
+                        .putInt("photo", photoIndex)
+                        .apply()
                 },
                 enabled = images.size > 1
             ) {
@@ -174,7 +191,13 @@ fun TankScreen() {
 
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = {
+                    name = it
+
+                    preferences.edit()
+                        .putString("name", it)
+                        .apply()
+                },
                 label = { Text("Название") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
@@ -182,14 +205,26 @@ fun TankScreen() {
 
             OutlinedTextField(
                 value = description,
-                onValueChange = { description = it },
+                onValueChange = {
+                    description = it
+
+                    preferences.edit()
+                        .putString("description", it)
+                        .apply()
+                },
                 label = { Text("Описание") },
                 modifier = Modifier.fillMaxWidth()
             )
 
             OutlinedTextField(
                 value = rating,
-                onValueChange = { rating = it },
+                onValueChange = {
+                    rating = it
+
+                    preferences.edit()
+                        .putString("rating", it)
+                        .apply()
+                },
                 label = { Text("Боевой рейтинг") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
@@ -203,9 +238,20 @@ fun TankScreen() {
                 mobility = mobility,
                 totalPoints = totalPoints,
 
-                onFirepowerChange = { firepower = it },
-                onArmorChange = { armor = it },
-                onMobilityChange = { mobility = it }
+                onFirepowerChange = {
+                    firepower = it
+                    saveStat("firepower", it)
+                },
+
+                onArmorChange = {
+                    armor = it
+                    saveStat("armor", it)
+                },
+
+                onMobilityChange = {
+                    mobility = it
+                    saveStat("mobility", it)
+                }
             )
         }
 
@@ -218,9 +264,12 @@ fun TankScreen() {
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
+
                 OutlinedTextField(
                     value = newItem,
-                    onValueChange = { newItem = it },
+                    onValueChange = {
+                        newItem = it
+                    },
                     label = { Text("Новый элемент") },
                     modifier = Modifier.weight(1f),
                     singleLine = true
@@ -230,8 +279,13 @@ fun TankScreen() {
 
                 Button(
                     onClick = {
-                        inventory.add(newItem.trim())
-                        newItem = ""
+                        val item = newItem.trim()
+
+                        if (item.isNotEmpty()) {
+                            inventory.add(item)
+                            saveInventory()
+                            newItem = ""
+                        }
                     },
                     enabled = newItem.isNotBlank()
                 ) {
@@ -245,6 +299,7 @@ fun TankScreen() {
                 item = item,
                 onDelete = {
                     inventory.remove(item)
+                    saveInventory()
                 }
             )
         }
